@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tournament App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          sans-serif;
+        margin: 0;
+        padding: 0;
+        background: #0f172a;
+        color: #e5e7eb;
+      }
+      .app-shell {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+      }
+      h1 {
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+      h2 {
+        margin-top: 24px;
+        margin-bottom: 8px;
+        font-size: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+      }
+      .card {
+        background: #020617;
+        border-radius: 12px;
+        padding: 16px 18px 18px;
+        border: 1px solid #1f2937;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.9);
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        color: #9ca3af;
+        margin-bottom: 4px;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #374151;
+        background: #020617;
+        color: #e5e7eb;
+        font-size: 14px;
+        outline: none;
+      }
+      input:focus,
+      textarea:focus,
+      select:focus {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.6);
+      }
+      textarea {
+        resize: vertical;
+        min-height: 60px;
+      }
+      .field {
+        margin-bottom: 10px;
+      }
+      button {
+        border-radius: 999px;
+        border: none;
+        padding: 8px 16px;
+        font-size: 14px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        color: white;
+        font-weight: 500;
+        box-shadow: 0 12px 30px rgba(79, 70, 229, 0.45);
+      }
+      button:disabled {
+        opacity: 0.7;
+        cursor: default;
+        box-shadow: none;
+      }
+      .list {
+        margin-top: 8px;
+        max-height: 260px;
+        overflow-y: auto;
+        border-radius: 8px;
+        border: 1px solid #111827;
+        background: rgba(15, 23, 42, 0.85);
+      }
+      .list-item {
+        padding: 8px 10px;
+        border-bottom: 1px solid #111827;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .list-item:last-child {
+        border-bottom: none;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        color: #e5e7eb;
+        background: rgba(30, 64, 175, 0.35);
+      }
+      .status {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(5, 150, 105, 0.15);
+        border: 1px solid rgba(5, 150, 105, 0.6);
+        color: #6ee7b7;
+      }
+      .pill {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        color: #d1d5db;
+      }
+      .sub {
+        font-size: 12px;
+        color: #9ca3af;
+      }
+      .error {
+        font-size: 12px;
+        color: #fca5a5;
+        margin-top: 6px;
+      }
+      .assign-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .assign-row select {
+        flex: 1;
+      }
+      .header-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <div class="header-row">
+        <div>
+          <h1>Tournament app</h1>
+          <div class="sub">
+            Create tournaments, add players and assign them to tournaments.
+          </div>
+        </div>
+        <span class="badge">Vue 3 · Node · SQLite</span>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Add tournament</h2>
+          <div class="field">
+            <label for="t-name">Tournament name</label>
+            <input
+              id="t-name"
+              type="text"
+              v-model="newTournament.name"
+              placeholder="E.g. Weekend FIFA Cup"
+            />
+          </div>
+          <div class="field">
+            <label for="t-date">Start date (optional)</label>
+            <input id="t-date" type="date" v-model="newTournament.startDate" />
+          </div>
+          <div class="field">
+            <label for="t-desc">Description (optional)</label>
+            <textarea
+              id="t-desc"
+              v-model="newTournament.description"
+              placeholder="Short description"
+            ></textarea>
+          </div>
+          <button @click="createTournament" :disabled="savingTournament">
+            {{ savingTournament ? 'Saving...' : 'Save tournament' }}
+          </button>
+          <div class="error" v-if="errors.tournament">
+            {{ errors.tournament }}
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Add player</h2>
+          <div class="field">
+            <label for="p-name">Nickname / name</label>
+            <input
+              id="p-name"
+              type="text"
+              v-model="newPlayer.name"
+              placeholder="E.g. SuperPlayer123"
+            />
+          </div>
+          <div class="field">
+            <label for="p-email">E-mail (optional)</label>
+            <input
+              id="p-email"
+              type="email"
+              v-model="newPlayer.email"
+              placeholder="E.g. player@example.com"
+            />
+          </div>
+          <button @click="createPlayer" :disabled="savingPlayer">
+            {{ savingPlayer ? 'Saving...' : 'Save player' }}
+          </button>
+          <div class="error" v-if="errors.player">
+            {{ errors.player }}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Tournaments</h2>
+          <div class="list" v-if="tournaments.length">
+            <div
+              class="list-item"
+              v-for="t in tournaments"
+              :key="t.id"
+            >
+              <div>
+                <div>
+                  {{ t.name }}
+                  <span class="status">{{ t.status }}</span>
+                </div>
+                <div class="sub">
+                  <span v-if="t.start_date">Start: {{ t.start_date }}</span>
+                  <span v-else>No date</span>
+                </div>
+              </div>
+              <div class="pill">ID: {{ t.id }}</div>
+            </div>
+          </div>
+          <div class="sub" v-else>No tournaments.</div>
+        </div>
+
+        <div class="card">
+          <h2>Players</h2>
+          <div class="list" v-if="players.length">
+            <div
+              class="list-item"
+              v-for="p in players"
+              :key="p.id"
+            >
+              <div>
+                <div>{{ p.name }}</div>
+                <div class="sub">
+                  <span v-if="p.email">{{ p.email }}</span>
+                  <span v-else>No e-mail</span>
+                </div>
+              </div>
+              <div class="pill">ID: {{ p.id }}</div>
+            </div>
+          </div>
+          <div class="sub" v-else>No players.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 18px">
+        <h2>Assign player to tournament</h2>
+        <div class="assign-row">
+          <select v-model.number="assignForm.tournamentId">
+            <option disabled value="">Select tournament</option>
+            <option v-for="t in tournaments" :key="t.id" :value="t.id">
+              {{ t.name }} (ID: {{ t.id }})
+            </option>
+          </select>
+          <select v-model.number="assignForm.playerId">
+            <option disabled value="">Select player</option>
+            <option v-for="p in players" :key="p.id" :value="p.id">
+              {{ p.name }} (ID: {{ p.id }})
+            </option>
+          </select>
+          <button
+            @click="assignPlayer"
+            :disabled="assigning || !assignForm.tournamentId || !assignForm.playerId"
+          >
+            {{ assigning ? 'Assigning...' : 'Assign' }}
+          </button>
+        </div>
+        <div class="error" v-if="errors.assign">
+          {{ errors.assign }}
+        </div>
+        <div class="sub" v-if="assignInfo" style="margin-top: 6px">
+          {{ assignInfo }}
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script>
+      const { createApp } = Vue;
+
+      const ADMIN_TOKEN_KEY = 'tournament_admin_token';
+
+      const api = {
+        async get(path) {
+          const token = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+          const res = await fetch(path, {
+            headers: token ? { 'x-admin-token': token } : {},
+          });
+          if (res.status === 401) {
+            localStorage.removeItem(ADMIN_TOKEN_KEY);
+            alert('Invalid admin password (secret key). Please enter it again.');
+            throw new Error('UNAUTHORIZED');
+          }
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        },
+        async post(path, body) {
+          const token = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+          const res = await fetch(path, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { 'x-admin-token': token } : {}),
+            },
+            body: JSON.stringify(body),
+          });
+          if (!res.ok) {
+            const info = await res.json().catch(() => ({}));
+            if (res.status === 401 || info?.error === 'UNAUTHORIZED') {
+              localStorage.removeItem(ADMIN_TOKEN_KEY);
+              alert('Invalid admin password (secret key). Please enter it again.');
+              throw new Error('UNAUTHORIZED');
+            }
+            const msg =
+              (info && info.error) || 'HTTP ' + res.status.toString();
+            throw new Error(msg);
+          }
+          return res.json();
+        },
+      };
+
+      createApp({
+        data() {
+          return {
+            isAuthenticated: false,
+            tournaments: [],
+            players: [],
+            newTournament: {
+              name: '',
+              startDate: '',
+              description: '',
+            },
+            newPlayer: {
+              name: '',
+              email: '',
+            },
+            assignForm: {
+              tournamentId: '',
+              playerId: '',
+            },
+            assigning: false,
+            savingTournament: false,
+            savingPlayer: false,
+            errors: {
+              tournament: '',
+              player: '',
+              assign: '',
+            },
+            assignInfo: '',
+          };
+        },
+        methods: {
+          async ensureAuth() {
+            const existing = localStorage.getItem(ADMIN_TOKEN_KEY);
+            if (existing) {
+              this.isAuthenticated = true;
+              return;
+            }
+            const entered = window.prompt('Enter admin password (secret key):');
+            if (entered && entered.trim().length > 0) {
+              localStorage.setItem(ADMIN_TOKEN_KEY, entered.trim());
+              this.isAuthenticated = true;
+            }
+          },
+          async loadInitial() {
+            try {
+              const [t, p] = await Promise.all([
+                api.get('/api/tournaments'),
+                api.get('/api/players'),
+              ]);
+              this.tournaments = t;
+              this.players = p;
+            } catch (e) {
+              console.error(e);
+            }
+          },
+          async createTournament() {
+            this.errors.tournament = '';
+            if (!this.newTournament.name.trim()) {
+              this.errors.tournament = 'Tournament name is required.';
+              return;
+            }
+            this.savingTournament = true;
+            try {
+              const t = await api.post('/api/tournaments', {
+                name: this.newTournament.name.trim(),
+                startDate: this.newTournament.startDate || null,
+                description:
+                  this.newTournament.description?.trim() || null,
+              });
+              this.tournaments.unshift(t);
+              this.newTournament.name = '';
+              this.newTournament.startDate = '';
+              this.newTournament.description = '';
+            } catch (e) {
+              this.errors.tournament = 'Error saving tournament: ' + e.message;
+            } finally {
+              this.savingTournament = false;
+            }
+          },
+          async createPlayer() {
+            this.errors.player = '';
+            if (!this.newPlayer.name.trim()) {
+              this.errors.player = 'Nickname / name is required.';
+              return;
+            }
+            this.savingPlayer = true;
+            try {
+              const p = await api.post('/api/players', {
+                name: this.newPlayer.name.trim(),
+                email: this.newPlayer.email?.trim() || null,
+              });
+              this.players.unshift(p);
+              this.newPlayer.name = '';
+              this.newPlayer.email = '';
+            } catch (e) {
+              this.errors.player = 'Error saving player: ' + e.message;
+            } finally {
+              this.savingPlayer = false;
+            }
+          },
+          async assignPlayer() {
+            this.errors.assign = '';
+            this.assignInfo = '';
+            if (!this.assignForm.tournamentId || !this.assignForm.playerId) {
+              this.errors.assign = 'Select both a tournament and a player.';
+              return;
+            }
+            this.assigning = true;
+            try {
+              const res = await api.post(
+                `/api/tournaments/${this.assignForm.tournamentId}/players`,
+                { playerId: this.assignForm.playerId }
+              );
+              if (res.message === 'ALREADY_ASSIGNED') {
+                this.assignInfo = 'This player is already in this tournament.';
+              } else {
+                this.assignInfo = 'Player has been assigned to the tournament.';
+              }
+            } catch (e) {
+              this.errors.assign = 'Błąd przypisania: ' + e.message;
+            } finally {
+              this.assigning = false;
+            }
+          },
+        },
+        mounted() {
+          this.ensureAuth().then(() => {
+            this.loadInitial();
+          });
+        },
+      }).mount('#app');
+    </script>
+  </body>
+</html>
+
